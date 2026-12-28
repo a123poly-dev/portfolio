@@ -18,18 +18,21 @@ import type { TInkFrame } from "./inkLogoFrames"
 // Room around the 24 px logo for the blot and its blur
 const INK_AREA = { x: -12, y: -12, width: 48, height: 48 }
 
+// The page opens once the logo has become a blot; the ink soaks in while it loads
+const BLOT_READY = PULSE_TIMELINE.settled + SOAK_TIMELINE.blotReady
+
 const goHome = () => window.location.assign(ROOT_PATH)
 
 const reducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 type TLogoLinkProps = {
-  /** Runs once the logo has soaked into the paper. Opens the main page by default. */
-  onSoaked?: () => void
+  /** Runs once the logo has become a blot. Opens the main page by default. */
+  onBlot?: () => void
 }
 
-/** Nav logo: an ink drop on hover; on click it soaks into the paper, then the main page opens. */
-export const LogoLink = ({ onSoaked = goHome }: TLogoLinkProps) => {
+/** Nav logo: an ink drop on hover; on click it turns into a blot and the main page opens. */
+export const LogoLink = ({ onBlot = goHome }: TLogoLinkProps) => {
   const id = useId().replace(/:/g, "")
   const waxId = `ink-logo-wax-${id}`
   const featherId = `ink-logo-feather-${id}`
@@ -71,16 +74,18 @@ export const LogoLink = ({ onSoaked = goHome }: TLogoLinkProps) => {
   const run = (
     duration: number,
     getFrameAt: (milliseconds: number) => TInkFrame,
-    onEnd: () => void,
+    callbackAt: number,
+    callback: () => void,
   ) => {
     cancelAnimationFrame(request.current)
     const startedAt = performance.now()
     elapsed.current = 0
     const tick = (now: number) => {
+      const previous = elapsed.current
       elapsed.current = Math.max(0, now - startedAt)
       draw(getFrameAt(elapsed.current))
       if (elapsed.current < duration) request.current = requestAnimationFrame(tick)
-      else onEnd()
+      if (previous < callbackAt && elapsed.current >= callbackAt) callback()
     }
     request.current = requestAnimationFrame(tick)
   }
@@ -104,7 +109,7 @@ export const LogoLink = ({ onSoaked = goHome }: TLogoLinkProps) => {
   const handlePointerEnter = (event: PointerEvent) => {
     if (event.pointerType === "touch" || state.current !== "resting" || reducedMotion()) return
     state.current = "dropping"
-    run(TIMELINE.end, getFrame, () => {
+    run(TIMELINE.end, getFrame, TIMELINE.end, () => {
       state.current = "resting"
     })
   }
@@ -119,7 +124,8 @@ export const LogoLink = ({ onSoaked = goHome }: TLogoLinkProps) => {
     run(
       PULSE_TIMELINE.settled + SOAK_TIMELINE.end,
       (milliseconds) => getClickFrame(milliseconds, start),
-      onSoaked,
+      BLOT_READY,
+      onBlot,
     )
   }
 
