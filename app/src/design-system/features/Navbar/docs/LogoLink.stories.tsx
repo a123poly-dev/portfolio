@@ -6,7 +6,7 @@ const meta: Meta<typeof LogoLink> = {
   title: "Features/Navbar/LogoLink",
   component: LogoLink,
   tags: ["autodocs"],
-  args: { onSoaked: fn() },
+  args: { onBlot: fn() },
   decorators: [
     (Story) => (
       <div style={{ display: "inline-block", padding: 24 }}>
@@ -18,7 +18,7 @@ const meta: Meta<typeof LogoLink> = {
     docs: {
       description: {
         component:
-          "Nav logo. On hover it falls as an ink drop, splats and settles back into the P. On click it soaks into the paper, and only then the main page opens. A second click, a click with a modifier key and reduced motion open the page at once.",
+          "Nav logo. On hover it falls as an ink drop, splats and settles back into the P. On click it turns into a blot and the main page opens, while the ink soaks into the paper. A second click, a click with a modifier key and reduced motion open the page at once.",
       },
     },
   },
@@ -30,18 +30,18 @@ type Story = StoryObj<typeof LogoLink>
 
 export const Default: Story = {}
 
-/** The page opens only after the logo has disappeared. */
+/** The page opens while the blot is still on the paper. */
 export const Click: Story = {
   play: async ({ args, canvasElement }) => {
+    const blot = canvasElement.querySelector("svg > path:last-of-type")
     await userEvent.click(within(canvasElement).getByRole("link", { name: "Home" }))
-    await expect(args.onSoaked).not.toHaveBeenCalled()
+    await expect(args.onBlot).not.toHaveBeenCalled()
 
-    await waitFor(() => expect(args.onSoaked).toHaveBeenCalledTimes(1), { timeout: 4000 })
-    for (const shape of canvasElement.querySelectorAll("svg > path, svg > circle")) {
-      const isHidden =
-        shape.getAttribute("visibility") === "hidden" || shape.getAttribute("opacity") === "0"
-      await expect(isHidden).toBe(true)
-    }
+    await waitFor(() => expect(args.onBlot).toHaveBeenCalled(), { timeout: 3000 })
+    await expect(blot).toHaveAttribute("visibility", "visible")
+
+    await waitFor(() => expect(blot).toHaveAttribute("visibility", "hidden"), { timeout: 3000 })
+    await expect(args.onBlot).toHaveBeenCalledTimes(1)
   },
 }
 
@@ -52,7 +52,7 @@ export const RestoredByBack: Story = {
     window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }))
 
     await new Promise((resolve) => setTimeout(resolve, 2300))
-    await expect(args.onSoaked).not.toHaveBeenCalled()
+    await expect(args.onBlot).not.toHaveBeenCalled()
     await expect(canvasElement.querySelector("svg > path")).toHaveAttribute("opacity", "1")
   },
 }
