@@ -15,10 +15,10 @@ import {
 } from "./inkLogoFrames"
 import type { TInkFrame } from "./inkLogoFrames"
 
-// Room around the 24 px logo for the blot and its blur
+// Room around the 24 px logo for the blot
 const INK_AREA = { x: -12, y: -12, width: 48, height: 48 }
 
-// The page opens once the logo has become a blot; the ink soaks in while it loads
+// The page opens once the logo has become a blot; it dries up while the page loads
 const BLOT_READY = PULSE_TIMELINE.settled + SOAK_TIMELINE.blotReady
 
 const goHome = () => window.location.assign(ROOT_PATH)
@@ -35,39 +35,37 @@ type TLogoLinkProps = {
 export const LogoLink = ({ onBlot = goHome }: TLogoLinkProps) => {
   const id = useId().replace(/:/g, "")
   const waxId = `ink-logo-wax-${id}`
-  const featherId = `ink-logo-feather-${id}`
 
   const logoRef = useRef<SVGPathElement>(null)
   const dropRef = useRef<SVGCircleElement>(null)
   const splatRef = useRef<SVGPathElement>(null)
   const letterRef = useRef<SVGPathElement>(null)
-  const featherRef = useRef<SVGFEGaussianBlurElement>(null)
 
   const state = useRef<"resting" | "dropping" | "soaking">("resting")
   const elapsed = useRef(0)
   const request = useRef(0)
 
   const draw = ({ logoOpacity, drop, splat, letter, ...ink }: TInkFrame) => {
-    const { letterOpacity = 1, splatOpacity = 1, splatBlur = 0, scale = 1 } = ink
+    const { letterOpacity = 1, puddles, scale = 1 } = ink
     logoRef.current?.setAttribute("opacity", String(logoOpacity))
     dropRef.current?.setAttribute("visibility", drop ? "visible" : "hidden")
-    splatRef.current?.setAttribute("visibility", splat ? "visible" : "hidden")
+    splatRef.current?.setAttribute("visibility", splat || puddles ? "visible" : "hidden")
     if (drop) {
       dropRef.current?.setAttribute("r", String(drop.radius))
       dropRef.current?.setAttribute("opacity", String(drop.opacity))
     }
     if (splat) {
       splatRef.current?.setAttribute("d", toPath(splat))
-      splatRef.current?.setAttribute("opacity", String(splatOpacity))
       splatRef.current?.setAttribute(
         "transform",
         `translate(${CENTER} ${CENTER}) scale(${scale}) translate(${-CENTER} ${-CENTER})`,
       )
       letterRef.current?.setAttribute("d", toPath(letter))
       letterRef.current?.setAttribute("fill-opacity", String(letterOpacity))
-      featherRef.current?.setAttribute("stdDeviation", String(splatBlur))
-      if (splatBlur > 0) splatRef.current?.setAttribute("filter", `url(#${featherId})`)
-      else splatRef.current?.removeAttribute("filter")
+    }
+    if (puddles) {
+      splatRef.current?.setAttribute("d", puddles.map(toPath).join(""))
+      letterRef.current?.setAttribute("d", "")
     }
   }
 
@@ -154,9 +152,6 @@ export const LogoLink = ({ onBlot = goHome }: TLogoLinkProps) => {
             <rect {...INK_AREA} fill="#fff" />
             <path ref={letterRef} fill="#000" />
           </mask>
-          <filter id={featherId} filterUnits="userSpaceOnUse" {...INK_AREA}>
-            <feGaussianBlur ref={featherRef} />
-          </filter>
         </defs>
         <path ref={logoRef} d={LOGO_PATH} />
         <circle ref={dropRef} cx={CENTER} cy={CENTER} visibility="hidden" />
