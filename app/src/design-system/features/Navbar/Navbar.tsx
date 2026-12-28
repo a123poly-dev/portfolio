@@ -1,16 +1,13 @@
 import { useState, useEffect, useRef } from "react"
 import { CV_URL } from "../../../constants/socials"
-import {
-  ROOT_PATH,
-  MAIN_PAGE_WORKS,
-} from "../../../constants/routePathConstants"
+import { MAIN_PAGE_WORKS } from "../../../constants/routePathConstants"
 
 import { ButtonLink } from "@design-system/common/ButtonLink"
 import { BurgerButton } from "@design-system/features/BurgerButton"
 import styles from "./Navbar.module.scss"
 import { MobileMenu } from "./MobileMenu"
 import { CvMorphIcon } from "./CvMorphIcon"
-import { LogoMark } from "./LogoMark"
+import { LogoLink } from "./LogoLink"
 import { ThemeToggle } from "@design-system/features/ThemeToggle"
 import { track } from "../../../analytics/track"
 
@@ -61,16 +58,7 @@ export const Navbar = ({ isMainPage = false }: TNavbarProps) => {
     <nav ref={navRef} className={styles.menu}>
       <div className={styles.container}>
         <div className={styles.wrapper}>
-          <a
-            href={ROOT_PATH}
-            className={styles.logo}
-            aria-label="Home"
-            data-track="nav_click"
-            data-track-target="logo"
-            data-track-place="desktop"
-          >
-            <LogoMark />
-          </a>
+          <LogoLink />
 
           {/* Desktop nav — hidden on mobile */}
           <ul className={styles.navList} data-place="nav">
