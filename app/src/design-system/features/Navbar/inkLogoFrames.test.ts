@@ -53,6 +53,44 @@ test("getClickFrame during a hover starts from the blot on screen", () => {
   radiiOf(splat).forEach((radius, index) => expect(radius).toBeCloseTo(onScreen[index]))
 })
 
+const areaOf = (points: [number, number][]) =>
+  Math.abs(
+    points.reduce((total, [x, y], index) => {
+      const [nextX, nextY] = points[(index + 1) % points.length]
+      return total + x * nextY - nextX * y
+    }, 0) / 2,
+  )
+
+const puddlesAt = (soakTime: number) =>
+  getClickFrame(PULSE_TIMELINE.settled + soakTime, getSoakStart(TIMELINE.end)).puddles ?? []
+
+test("getClickFrame turns the blot into puddles without a jump", () => {
+  const start = getSoakStart(TIMELINE.end)
+  const blotReady = PULSE_TIMELINE.settled + SOAK_TIMELINE.blotReady
+
+  const before = getClickFrame(blotReady - 1, start).splat ?? []
+  const [blot, ...others] = puddlesAt(SOAK_TIMELINE.blotReady)
+
+  expect(others).toHaveLength(0)
+  expect(areaOf(blot) / areaOf(before)).toBeCloseTo(1, 1)
+})
+
+test("getClickFrame breaks the blot into three puddles that dry up one by one", () => {
+  expect(puddlesAt(SOAK_TIMELINE.puddlesReady)).toHaveLength(3)
+  expect(puddlesAt(1500)).toHaveLength(2)
+  expect(puddlesAt(1700)).toHaveLength(1)
+})
+
+test("getClickFrame never adds ink while the puddles dry up", () => {
+  let previous = Infinity
+
+  for (let time = SOAK_TIMELINE.blotReady; time < SOAK_TIMELINE.end; time += 20) {
+    const ink = puddlesAt(time).reduce((total, puddle) => total + areaOf(puddle), 0)
+    expect(ink).toBeLessThanOrEqual(previous + 1e-6)
+    previous = ink
+  }
+})
+
 test("getClickFrame at the end leaves nothing on screen", () => {
   const end = PULSE_TIMELINE.settled + SOAK_TIMELINE.end
 

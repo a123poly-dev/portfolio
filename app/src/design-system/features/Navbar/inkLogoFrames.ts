@@ -10,8 +10,8 @@
  * The splat follows 30,000 fps footage of a real drop seen from above:
  * https://www.youtube.com/watch?v=QaxX6nNTZeY (0:28 to 0:35).
  *
- * On click the logo squeezes and springs back, then turns back into a blot and
- * soaks into the paper. The squeeze follows variant 4 of "Pulse Animation on Click"
+ * On click the logo squeezes and springs back, then turns back into a blot. The
+ * paper drinks it: the blot draws in, breaks into three puddles and they dry up. The squeeze follows variant 4 of "Pulse Animation on Click"
  * by Eduard Bodak:
  * https://dribbble.com/shots/25990473-Portfolio-Pulse-Animation-on-Click
  *
@@ -35,8 +35,8 @@ export type TInkFrame = {
   splat: TPoint[] | null
   letter: TPoint[] | null
   letterOpacity?: number
-  splatOpacity?: number
-  splatBlur?: number
+  /** The blot from the moment it draws in: one outline per piece of ink. */
+  puddles?: TPoint[][]
   scale?: number
 }
 
@@ -68,14 +68,21 @@ const PULSE_SCALE = { small: 0.5, big: 1.13 }
 
 // Milliseconds from the moment the pulse has settled.
 export const SOAK_TIMELINE = {
-  blotReady: 560,
   letterClosed: 460,
-  soakStarts: 420,
-  end: 1400,
+  blotReady: 560,
+  puddlesReady: 1160,
+  end: 1860,
 }
 
-// What the paper does to the blot by the end: it creeps outward and feathers.
-const SOAK = { spread: 0.12, blur: 1.7 }
+// What the blot breaks into, around its biggest swells. Angles in degrees,
+// clockwise from the right; lengths in logo units; times as in SOAK_TIMELINE.
+const PUDDLES = [
+  { angle: 325, distance: 5.4, radius: 4.5, driesFrom: 1080, driesBy: 1860 },
+  { angle: 122, distance: 5.8, radius: 3.6, driesFrom: 1020, driesBy: 1620 },
+  { angle: 218, distance: 6, radius: 2.5, driesFrom: 980, driesBy: 1380 },
+]
+// How far apart two puddles still pull a neck of ink between them.
+const NECK_REACH = 7
 
 const DROP_RADIUS = { inAir: LOGO_RADIUS, onPaper: LOGO_RADIUS * 0.4 }
 
@@ -260,22 +267,134 @@ export function getSoakStart(milliseconds: number): TSoakStart {
   }
 }
 
+const swellByDegree = Array.from({ length: 361 }, (_, degrees) => getSwell(degrees))
+
+/** Joins two distances so that shapes closer than `reach` melt into each other. */
+function meld(first: number, second: number, reach: number) {
+  if (reach <= 0) return Math.min(first, second)
+  const closeness = Math.max(0, reach - Math.abs(first - second)) / reach
+  return Math.min(first, second) - (closeness * closeness * reach) / 4
+}
+
+/** Traces the closed outlines of the area where `getDistance` is below zero. */
+function traceOutlines(getDistance: (x: number, y: number) => number) {
+  const step = 0.25
+  const first = -5
+  const count = 136
+  const distances = Array.from({ length: count + 1 }, (_, row) =>
+    Array.from({ length: count + 1 }, (_, column) =>
+      getDistance(first + column * step, first + row * step),
+    ),
+  )
+  // Each crossed grid edge holds one point, and leads to the next one with ink on
+  // the same side, so following the links walks around the shape.
+  const points = new Map<number, TPoint>()
+  const next = new Map<number, number>()
+  const cross = (row: number, column: number, isVertical: boolean) => {
+    const key = (row * (count + 1) + column) * 2 + (isVertical ? 1 : 0)
+    if (!points.has(key)) {
+      const from = distances[row][column]
+      const to = isVertical ? distances[row + 1][column] : distances[row][column + 1]
+      const share = (from / (from - to)) * step
+      const x = first + column * step + (isVertical ? 0 : share)
+      const y = first + row * step + (isVertical ? share : 0)
+      points.set(key, [x, y])
+    }
+    return key
+  }
+  for (let row = 0; row < count; row += 1) {
+    for (let column = 0; column < count; column += 1) {
+      const corners = [
+        distances[row][column] < 0,
+        distances[row][column + 1] < 0,
+        distances[row + 1][column + 1] < 0,
+        distances[row + 1][column] < 0,
+      ]
+      if (corners.every((corner) => corner === corners[0])) continue
+      const sides = [
+        () => cross(row, column, false),
+        () => cross(row, column + 1, true),
+        () => cross(row + 1, column, false),
+        () => cross(row, column, true),
+      ]
+      const entries: number[] = []
+      const exits: number[] = []
+      sides.forEach((_, side) => {
+        const isInk = corners[side]
+        if (isInk === corners[(side + 1) % 4]) return
+        (isInk ? exits : entries).push(side)
+      })
+      for (const entry of entries) {
+        // With two pieces of ink in one cell, each keeps to its own corner.
+        const exit = exits.find((side) => side === (entry + 1) % 4) ?? exits[0]
+        next.set(sides[entry](), sides[exit]())
+      }
+    }
+  }
+  const outlines: TPoint[][] = []
+  while (next.size > 0) {
+    const [start] = next.keys()
+    const outline: TPoint[] = []
+    let key: number | undefined = start
+    while (key !== undefined && next.has(key)) {
+      outline.push(points.get(key)!)
+      const following: number | undefined = next.get(key)
+      next.delete(key)
+      key = following
+    }
+    outlines.push(outline)
+  }
+  return outlines
+}
+
+/** The blot drawing in, breaking into puddles and drying up. */
+function getPuddles(milliseconds: number) {
+  const { blotReady, puddlesReady } = SOAK_TIMELINE
+  const broken = smooth(progress(milliseconds, blotReady, puddlesReady))
+  const reach = NECK_REACH * (1 - broken)
+  const puddles = PUDDLES.map(({ angle, distance, radius, driesFrom, driesBy }) => {
+    // Paper drinks at a steady rate, so the area shrinks evenly, not the radius.
+    const left = 1 - progress(milliseconds, driesFrom, driesBy)
+    return {
+      x: CENTER + distance * Math.cos(toRadians(angle)),
+      y: CENTER + distance * Math.sin(toRadians(angle)),
+      radius: radius * Math.sqrt(left),
+      turn: toRadians(angle),
+    }
+  }).filter(({ radius }) => radius > 0)
+
+  return traceOutlines((x, y) => {
+    const away = puddles.reduce<number | null>((nearest, puddle) => {
+      const direction = Math.atan2(y - puddle.y, x - puddle.x) - puddle.turn
+      const uneven = 1 + 0.1 * Math.cos(2 * direction) + 0.05 * Math.cos(3 * direction + 1)
+      const distance = Math.hypot(x - puddle.x, y - puddle.y) - puddle.radius * uneven
+      return nearest === null ? distance : meld(nearest, distance, reach)
+    }, null)
+    if (broken >= 1) return away ?? 1
+    const degrees = (Math.atan2(CENTER - y, CENTER - x) * 180) / Math.PI + 180
+    const before = Math.floor(degrees)
+    const swell = mix(swellByDegree[before], swellByDegree[Math.min(360, before + 1)], degrees - before)
+    const blot = Math.hypot(x - CENTER, y - CENTER) - LOGO_RADIUS * (1 + swell)
+    return mix(blot, away ?? blot, broken)
+  })
+}
+
 /** The blot soaking into the paper, the second part of the click animation. */
 function getSoakFrame(milliseconds: number, start: TSoakStart): TInkFrame {
   const frame: TInkFrame = { logoOpacity: 0, drop: null, splat: null, letter: null }
   if (milliseconds >= SOAK_TIMELINE.end) return frame
+  if (milliseconds >= SOAK_TIMELINE.blotReady) {
+    frame.puddles = getPuddles(milliseconds)
+    return frame
+  }
 
   const loosened = smooth(progress(milliseconds, 0, SOAK_TIMELINE.blotReady))
   const closed = smooth(progress(milliseconds, 0, SOAK_TIMELINE.letterClosed))
-  const soaked = progress(milliseconds, SOAK_TIMELINE.soakStarts, SOAK_TIMELINE.end)
-  const spread = 1 + SOAK.spread * easeOut(soaked)
-  frame.splat = getOutline(
-    (degrees, index) => spread * mix(start.radii[index], 1 + getSwell(degrees), loosened),
+  frame.splat = getOutline((degrees, index) =>
+    mix(start.radii[index], 1 + getSwell(degrees), loosened),
   )
   frame.letter = getLetter(start.openness * (1 - closed))
   frame.letterOpacity = start.letterOpacity
-  frame.splatOpacity = 1 - smooth(soaked)
-  frame.splatBlur = SOAK.blur * soaked
   return frame
 }
 
