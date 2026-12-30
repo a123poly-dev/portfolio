@@ -28,10 +28,11 @@ $radius: calc(var(--large) * 0.075 + var(--frame) / var(--scale, 0.4));
   background: var(--page);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 300ms ease-out;
+  transition: opacity 200ms ease-out;
 
   .deck[data-open] & {
     opacity: 0.8;
+    transition-duration: 300ms;
     pointer-events: auto;
     cursor: zoom-out;
   }
@@ -74,7 +75,7 @@ $radius: calc(var(--large) * 0.075 + var(--frame) / var(--scale, 0.4));
   position: absolute;
   inset: 9% 7% 0;
   border-radius: 16%;
-  background: #4b3f7a;
+  background: #655e82;
   filter: blur(calc(var(--large) * 0.07));
   opacity: calc(0.3 + var(--lift, 0) * 0.08);
   transform: translateY(9%);
@@ -93,8 +94,8 @@ $radius: calc(var(--large) * 0.075 + var(--frame) / var(--scale, 0.4));
   // 1 px on screen at any scale
   --px: calc(1px / var(--scale, 0.4));
   box-shadow:
-    0 var(--px) calc(var(--px) * 2) #4b3f7a26,
-    0 calc(var(--px) * 5) calc(var(--px) * 12) calc(var(--px) * -3) #4b3f7a2b,
+    0 var(--px) calc(var(--px) * 2) #655e8226,
+    0 calc(var(--px) * 5) calc(var(--px) * 12) calc(var(--px) * -3) #655e822b,
     inset 0 0 0 var(--px) #fff;
   transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
 }

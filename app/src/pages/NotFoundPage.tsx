@@ -28,7 +28,7 @@ export const NotFoundPage = () => {
           Sorry, this page doesn’t exist
         </h1>
         <p className={styles.hint}>
-          But you can see my cat Alexa. Press a photo to look closer.
+          But you can see my cat Alexa
         </p>
         <Link to={ROOT_PATH} className={styles.button}>
           Back to home

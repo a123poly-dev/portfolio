@@ -1,5 +1,7 @@
 // Moves the three cat cards: a fan at rest, a small lift under the pointer, and
-// one large card in the middle of the screen after a press.
+// one large card in the middle of the screen after a press. A card never passes
+// through the ones above it: it first slides out of the deck sideways while they
+// make room, and only then comes to the front. It goes back the same way.
 
 import { clamp, frameTime, settle, stepSpring, type TSpring } from "../about/spring"
 
@@ -9,6 +11,14 @@ const FAN = [
   { x: 0, y: 0, tilt: 2 },
   { x: 0.6, y: 0.08, tilt: 11 },
 ]
+// Beside the deck, clear of the cards above: where the moving card waits, and how
+// far each card steps aside. The top card has nothing above it.
+const ASIDE = [
+  { x: -0.9, y: 0.1, tilt: -6, shift: [0, 0.3, 0.3] },
+  { x: -0.3, y: -0.04, tilt: -3, shift: [-0.12, 0, 0.38] },
+  null,
+]
+const ASIDE_MAX = 0.8 // s, moves on even if the way never cleared
 const HOVER_SCALE = 1.06
 const OPEN_MAX = 322 // px, width of an open photo
 const PHOTO_RATIO = 4 / 3 // height to width, as in CatCards.module.scss
@@ -17,13 +27,33 @@ const frameOf = (height: number) => height * 0.042 - 2
 const NAV_SPACE = 76 // px
 
 // Speed of each spring; the light follows the pointer a little slower
-const RATE = { x: 13, y: 13, tilt: 13, scale: 13, lift: 11, mx: 8, my: 8 }
+const RATE = { x: 15, y: 15, tilt: 14, scale: 14, lift: 11, mx: 8, my: 8 }
 type TKey = keyof typeof RATE
 const KEYS = Object.keys(RATE) as TKey[]
-// Slightly under 1, so a card lands with a hint of a bounce
-const DAMPING = 0.82
+// Under 1 a card overshoots a little and swings back; the light does not bounce
+const DAMPING = { x: 0.66, y: 0.66, tilt: 0.55, scale: 0.68, lift: 1, mx: 1, my: 1 }
 
-type TCatCard = { el: HTMLElement; index: number; s: Record<TKey, TSpring> }
+// rest: in the fan. out: sliding out from under the others. open: large, in front.
+// back: in front, on the way to its place beside the deck.
+type TPhase = "rest" | "out" | "open" | "back"
+type TCatCard = {
+  el: HTMLElement
+  index: number
+  phase: TPhase
+  /** Seconds in this phase */
+  time: number
+  s: Record<TKey, TSpring>
+}
+type TBox = { x: number; y: number; w: number; h: number; turn: number }
+
+// Two turned rectangles are apart if a gap shows along one of their sides
+const isApart = (a: TBox, b: TBox) =>
+  [a.turn, a.turn + Math.PI / 2, b.turn, b.turn + Math.PI / 2].some((axis) => {
+    const reach = ({ w, h, turn }: TBox) =>
+      (w * Math.abs(Math.cos(axis - turn)) + h * Math.abs(Math.sin(axis - turn))) / 2
+    const distance = (b.x - a.x) * Math.cos(axis) + (b.y - a.y) * Math.sin(axis)
+    return Math.abs(distance) > reach(a) + reach(b)
+  })
 
 export const mountCatCards = (deck: HTMLElement) => {
   const abort = new AbortController()
@@ -40,6 +70,8 @@ export const mountCatCards = (deck: HTMLElement) => {
     (el, index): TCatCard => ({
       el,
       index,
+      phase: "rest",
+      time: 0,
       s: {
         x: [0, 0, 0],
         y: [0, 0, 0],
@@ -54,10 +86,9 @@ export const mountCatCards = (deck: HTMLElement) => {
 
   /* Drawing */
 
-  const paint = ({ el, index, s }: TCatCard) => {
+  const paint = ({ el, index, phase, s }: TCatCard) => {
     const follow = isReduced ? 0 : s.lift[0]
-    const isAbove = opened?.index === index || s.scale[0] > restScale * 1.25
-    el.style.zIndex = String(isAbove ? 30 : index + 1)
+    el.style.zIndex = String(phase === "open" ? 31 : phase === "back" ? 30 : index + 1)
     el.style.setProperty("--x", `${s.x[0].toFixed(2)}px`)
     el.style.setProperty("--y", `${s.y[0].toFixed(2)}px`)
     el.style.setProperty("--tilt", `${s.tilt[0].toFixed(3)}deg`)
@@ -67,6 +98,43 @@ export const mountCatCards = (deck: HTMLElement) => {
     el.style.setProperty("--ry", `${((s.mx[0] - 0.5) * 14 * follow).toFixed(2)}deg`)
     el.style.setProperty("--mx", s.mx[0].toFixed(3))
     el.style.setProperty("--my", s.my[0].toFixed(3))
+  }
+
+  /* Out of the deck and back */
+
+  const setPhase = (card: TCatCard, phase: TPhase) => {
+    card.phase = phase
+    card.time = 0
+    deck.toggleAttribute("data-open", cards.some((other) => other.phase === "open"))
+    paint(card)
+  }
+
+  const boxOf = ({ el, s }: TCatCard): TBox => {
+    const { frame } = restSize()
+    return {
+      x: s.x[0],
+      y: s.y[0],
+      w: el.offsetWidth * s.scale[0] + 2 * frame,
+      h: el.offsetHeight * s.scale[0] + 2 * frame,
+      turn: (s.tilt[0] * Math.PI) / 180,
+    }
+  }
+
+  // Changes layers only once nothing that lies above the card touches it
+  const advance = (dt: number) => {
+    let hasChanged = false
+    for (const card of cards) {
+      if (card.phase !== "out" && card.phase !== "back") continue
+      card.time += dt
+      const box = boxOf(card)
+      const isClear = cards.every(
+        (other) => other.index <= card.index || isApart(box, boxOf(other)),
+      )
+      if (!isClear && card.time < ASIDE_MAX) continue
+      setPhase(card, card.phase === "out" ? "open" : "rest")
+      hasChanged = true
+    }
+    if (hasChanged) layout()
   }
 
   let frame = 0
@@ -82,7 +150,7 @@ export const mountCatCards = (deck: HTMLElement) => {
         const spring = card.s[key]
         if (spring[0] === spring[2] && !spring[1]) continue
         const precision = key === "x" || key === "y" || key === "tilt" ? 0.02 : 0.0005
-        stepSpring(spring, dt, RATE[key], DAMPING)
+        stepSpring(spring, dt, RATE[key], DAMPING[key])
         settle(spring, precision, precision * 8)
         hasMoved = true
       }
@@ -91,7 +159,9 @@ export const mountCatCards = (deck: HTMLElement) => {
         isBusy = true
       }
     }
-    frame = isBusy ? requestAnimationFrame(tick) : 0
+    advance(dt)
+    const isMoving = isBusy || cards.some(({ phase }) => phase === "out" || phase === "back")
+    frame = isMoving ? requestAnimationFrame(tick) : 0
   }
 
   const run = () => {
@@ -120,21 +190,24 @@ export const mountCatCards = (deck: HTMLElement) => {
   const layout = () => {
     const { photo, card } = restSize()
     restScale = photo / cards[0].el.offsetWidth
-    for (const { index, s } of cards) {
-      const isOpen = opened?.index === index
-      const isActive = isOpen || (!opened && hovered?.index === index)
-      const { x, y, tilt } = FAN[index]
-      if (isOpen) {
+    const mover = cards.find(({ phase }) => phase === "out" || phase === "back")
+    const shift = mover && ASIDE[mover.index]?.shift
+    for (const { index, phase, s } of cards) {
+      const isAside = phase === "out" || phase === "back"
+      const isActive =
+        phase === "out" || phase === "open" || (!opened && !mover && hovered?.index === index)
+      const { x, y, tilt } = (isAside && ASIDE[index]) || FAN[index]
+      if (phase === "open") {
         const box = deck.getBoundingClientRect()
         s.x[2] = window.innerWidth / 2 - (box.left + box.width / 2)
         s.y[2] = (window.innerHeight + NAV_SPACE) / 2 - (box.top + box.height / 2)
         s.tilt[2] = 0
         s.scale[2] = 1
       } else {
-        s.x[2] = x * card
+        s.x[2] = (x + (isAside ? 0 : (shift?.[index] ?? 0))) * card
         s.y[2] = y * card
         s.tilt[2] = tilt
-        s.scale[2] = restScale * (isActive ? HOVER_SCALE : 1)
+        s.scale[2] = restScale * (isActive && !isAside ? HOVER_SCALE : 1)
       }
       s.lift[2] = isActive ? 1 : 0
       if (!isActive) s.mx[2] = s.my[2] = 0.3
@@ -158,8 +231,17 @@ export const mountCatCards = (deck: HTMLElement) => {
 
   const setOpened = (card: TCatCard | null) => {
     if (card === opened) return
+    const previous = opened
     opened = card
-    deck.toggleAttribute("data-open", !!card)
+    // A press half-way turns the card round from where it is
+    if (previous) {
+      const isInFront = previous.phase === "open" && !isReduced && ASIDE[previous.index]
+      setPhase(previous, isInFront ? "back" : "rest")
+    }
+    if (card) {
+      const isUnder = card.phase === "rest" && !isReduced && ASIDE[card.index]
+      setPhase(card, isUnder ? "out" : "open")
+    }
     cards.forEach((other) => other.el.setAttribute("aria-expanded", String(other === card)))
     layout()
   }

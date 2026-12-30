@@ -16,7 +16,7 @@
 .label {
   @include type.label;
   align-self: center;
-  margin-top: clamp(56px, 9vmin, 88px);
+  margin-top: 56px;
   padding: 2px 8px;
   border-radius: 6px;
   background: var(--surface-2);
