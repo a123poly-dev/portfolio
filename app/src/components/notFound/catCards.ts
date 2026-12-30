@@ -24,6 +24,7 @@ const OPEN_MAX = 322 // px, width of an open photo
 const PHOTO_RATIO = 4 / 3 // height to width, as in CatCards.module.scss
 // Frame around the photo: a share of the resting card height, less 2 px
 const frameOf = (height: number) => height * 0.042 - 2
+const OPEN_LEAN = 0.15 // an open card leans this much more to the pointer
 const NAV_SPACE = 76 // px
 
 // Speed of each spring; the light follows the pointer a little slower
@@ -87,7 +88,9 @@ export const mountCatCards = (deck: HTMLElement) => {
   /* Drawing */
 
   const paint = ({ el, index, phase, s }: TCatCard) => {
-    const follow = isReduced ? 0 : s.lift[0]
+    // Grows with the card, so the lean never jumps
+    const openness = clamp((s.scale[0] - restScale) / (1 - restScale || 1), 0, 1)
+    const follow = isReduced ? 0 : s.lift[0] * (1 + OPEN_LEAN * openness)
     el.style.zIndex = String(phase === "open" ? 31 : phase === "back" ? 30 : index + 1)
     el.style.setProperty("--x", `${s.x[0].toFixed(2)}px`)
     el.style.setProperty("--y", `${s.y[0].toFixed(2)}px`)
