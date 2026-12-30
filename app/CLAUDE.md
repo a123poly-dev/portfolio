@@ -100,6 +100,8 @@ All stories use `tags: ["autodocs"]` for auto-generated Docs pages with code sni
 
 Routes defined in `src/constants/routePathConstants.ts`. Pages: `/`, `/pulkovo`, `/okey-app`, `/okey-site`, `/ya-calls`, `/taxi`.
 
+Any other address shows `NotFoundPage` (404 with three cat photo cards, `components/notFound`).
+
 Case study pages use `CaseLayout` wrapper (Navbar + content + Footer).
 
 ## Deployment

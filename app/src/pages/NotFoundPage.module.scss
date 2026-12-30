@@ -1,0 +1,60 @@
+@use "../styles/typography" as type;
+
+.page {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  // Even space above and below, so the group sits in the middle of the screen
+  padding: 112px 16px;
+  overflow-x: clip;
+  text-align: center;
+}
+
+.label {
+  @include type.label;
+  align-self: center;
+  margin-top: 56px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text-secondary);
+}
+
+.text {
+  @include type.h4;
+  margin-top: 16px;
+  color: var(--ink);
+}
+
+.hint {
+  @include type.body;
+  margin-top: 4px;
+  color: var(--text-secondary);
+  text-wrap: balance;
+}
+
+.button {
+  @include type.body;
+  align-self: center;
+  margin-top: 32px;
+  padding: 10px 28px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--page);
+  font-weight: 500;
+  transition: opacity 150ms ease-out;
+
+  @media (hover: hover) {
+    &:hover {
+      opacity: 0.86;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
