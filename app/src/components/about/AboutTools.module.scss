@@ -1,0 +1,121 @@
+@use "../../styles/typography" as type;
+
+.section {
+  position: relative;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 36px 34px 110px;
+}
+
+.section .heading {
+  margin: 0 0 30px;
+  @include type.h1;
+  color: var(--ink);
+  font-size: clamp(32px, 5vw, 48px);
+  line-height: 1.17;
+  text-align: center;
+}
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 34px 12px;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    width: calc((100% - 60px) / 6);
+  }
+}
+
+// --press: 0 at rest, 1 pressed (jelly.ts)
+.key {
+  position: relative;
+  z-index: 0;
+  text-align: center;
+  cursor: default;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+
+  canvas {
+    position: relative;
+    display: block;
+    width: min(100%, 190px);
+    margin: 0 auto;
+    aspect-ratio: 1;
+  }
+
+  // Coloured light that comes through the jelly
+  &::before {
+    content: "";
+    position: absolute;
+    top: 46px;
+    left: 50%;
+    z-index: -1;
+    width: min(66%, 126px);
+    aspect-ratio: 1;
+    border-radius: 34%;
+    background: var(--glow);
+    filter: blur(20px);
+    opacity: 0.55;
+    translate: -50% 0;
+  }
+
+  // Contact shadow
+  &::after {
+    content: "";
+    position: absolute;
+    top: min(74%, 140px);
+    left: 50%;
+    z-index: -1;
+    width: min(60%, 114px);
+    height: 22px;
+    border-radius: 50%;
+    background: #2a2140;
+    filter: blur(7px);
+    opacity: 0.28;
+    scale: calc(1 + var(--press, 0) * 0.12) 1;
+    translate: -50% 0;
+  }
+}
+
+.name {
+  display: block;
+  margin-top: 2px;
+  @include type.body-bold;
+  color: var(--ink);
+}
+
+.section .skills {
+  max-width: 760px;
+  margin: 52px auto 0;
+  @include type.body;
+  color: var(--text-secondary);
+  text-align: center;
+  text-wrap: balance;
+
+  b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 1000px) {
+  .section {
+    max-width: 640px;
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  .keys {
+    gap: 22px 6px;
+
+    li {
+      width: calc((100% - 12px) / 3);
+    }
+  }
+}

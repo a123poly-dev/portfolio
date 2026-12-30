@@ -5,6 +5,7 @@ export const ROOT_PATH = "/"
 export const MAIN_PAGE_WORKS = "#works"
 
 // Pages
+export const ABOUT_PATH = "/about"
 export const PULKOVO_PATH = "/pulkovo"
 export const OKEY_APP_PATH = "/okey-app"
 export const OKEY_SITE_PATH = "/okey-site"

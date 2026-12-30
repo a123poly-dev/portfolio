@@ -1,0 +1,383 @@
+@use "../../styles/typography" as type;
+@use "../../styles/theme" as theme;
+
+// The wall switches from an overlapping row to a sideways scroll below this
+// width. Keep in step with WIDE_FROM in wall.ts.
+$wide-from: 1000px;
+
+.stage {
+  position: relative;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 124px 0 60px; // 76 px nav + 48 px, as on the home page
+}
+
+.stage .heading {
+  margin: 0;
+  @include type.display;
+  color: var(--ink);
+  font-size: clamp(36px, 7vw, 56px);
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+
+  span {
+    display: inline-block;
+  }
+}
+
+.stage .hint {
+  margin: 8px 0 22px;
+  @include type.lead;
+  color: var(--ink);
+  font-size: clamp(20px, 3vw, 28px);
+  text-align: center;
+}
+
+.row {
+  position: relative;
+  height: 474px;
+}
+
+.spacer {
+  height: 1px;
+}
+
+/* Card. wall.ts sets the variables:
+   --x, --tilt  place and tilt on the wall
+   --lift       0 at rest, 1 when active
+   --rx, --ry   turn, --edge is 1 when seen from the side
+   --mx, --my   pointer over the card, 0 to 1 */
+
+.card {
+  @include theme.light-island;
+
+  position: absolute;
+  top: 40px;
+  left: 0;
+  width: 288px;
+  height: 428px;
+  perspective: 1700px;
+  transform: translate3d(var(--x, 0), 0, 0) rotate(var(--tilt, 0deg))
+    scale(calc(1 + var(--lift, 0) * 0.035));
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+// Only a soft shadow stays on the wall; it has no edge of its own
+.shadow {
+  position: absolute;
+  inset: 26px 22px 4px;
+  border-radius: 50px;
+  background: #4b3f7a;
+  filter: blur(22px);
+  opacity: calc(0.26 + var(--lift, 0) * 0.08 - var(--edge, 0) * 0.1);
+  transform: translateY(calc(16px + var(--edge, 0) * 10px)) scaleX(var(--flat, 1));
+}
+
+:global(:root[data-theme="dark"]) .shadow {
+  background: #000;
+}
+
+.flip {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(calc(var(--edge, 0) * 30px)) rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 24px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+
+  &[inert] {
+    pointer-events: none;
+  }
+
+  > * {
+    position: relative;
+  }
+}
+
+.front {
+  padding: 14px 16px 15px;
+  background: linear-gradient(#f6f5f8, #efeef2);
+  box-shadow:
+    0 1px 2px #4b3f7a26,
+    0 5px 12px -3px #4b3f7a2b,
+    inset 0 0 0 1px #fff,
+    inset 0 0 0 1.5px #1617180a;
+}
+
+.back {
+  // Darker than the usual secondary text: it sits on the coloured foil
+  --text-secondary: #3f4147;
+
+  gap: 7px;
+  padding: 16px 18px 12px;
+  box-shadow:
+    0 1px 2px #4b3f7a26,
+    0 5px 12px -3px #4b3f7a2b,
+    inset 0 0 0 1px #ffffffb3,
+    inset 0 1px 6px #fff;
+  transform: rotateY(180deg);
+}
+
+/* Pearl foil: a pastel spectrum that slides with the pointer, and a soft glare */
+
+.face .foil,
+.face .glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.foil {
+  background:
+    radial-gradient(75% 55% at calc(100% - var(--mx, 0.3) * 100%) calc(100% - var(--my, 0.3) * 70%), #b89bffb3, #b89bff00 75%),
+    radial-gradient(70% 50% at calc(var(--mx, 0.3) * 70% - 10%) calc(var(--my, 0.3) * 60%), #ffb7d5cc, #ffb7d500 72%),
+    linear-gradient(calc(118deg + var(--mx, 0.3) * 34deg), #ffd0e2, #bfe0ff 26%, #c4f0e4 44%, #f1f2b6 60%, #d2bcff 80%, #ffc8e4)
+      calc(var(--mx, 0.3) * 100%) calc(var(--my, 0.3) * 100%) / 210% 210%;
+}
+
+.sheen {
+  mix-blend-mode: multiply;
+  opacity: calc(var(--lift, 0) * 0.55);
+}
+
+.glare {
+  background:
+    radial-gradient(46% 34% at calc(var(--mx, 0.3) * 100%) calc(var(--my, 0.3) * 100%), #ffffffd9, #ffffff40 48%, #fff0 76%),
+    linear-gradient(calc(112deg + var(--mx, 0.3) * 20deg), #fff0 calc(var(--mx, 0.3) * 60%), #ffffff66 calc(var(--mx, 0.3) * 60% + 14%), #fff0 calc(var(--mx, 0.3) * 60% + 30%));
+  opacity: calc(0.45 + var(--lift, 0) * 0.4);
+}
+
+.front .glare {
+  z-index: 3;
+  opacity: calc(var(--lift, 0) * 0.5);
+}
+
+/* Text and photo */
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  @include type.label;
+  color: var(--text-secondary);
+}
+
+.photo {
+  z-index: 2;
+  flex: 1;
+  min-height: 0;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #dcd8ea;
+  box-shadow: 0 0 0 1px #16171812;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+}
+
+.title {
+  margin-top: 10px;
+  @include type.h4;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.when {
+  @include type.small;
+  color: var(--text-secondary);
+}
+
+.back .headline {
+  margin: 2px 0 0;
+  @include type.h2;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.back .number {
+  font-size: 48px;
+}
+
+.back .subhead {
+  margin: -4px 0 0;
+  @include type.body-bold;
+  line-height: 22px;
+  color: var(--ink);
+}
+
+.back .text {
+  margin: auto 0 0;
+  padding-bottom: 4px;
+  @include type.body;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+.back .link {
+  z-index: 5;
+  align-self: flex-start;
+  padding: 8px 0;
+  @include type.body-bold;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+// The whole face is the button
+.face .hit {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  cursor: pointer;
+}
+
+.hit:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -5px;
+}
+
+.link:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Glass drop: --x, --y place, --sx, --sy squash */
+
+.loupe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5; // above the cards (their row is its own layer), below the nav
+  width: 232px;
+  height: 232px;
+  border-radius: 50%;
+  transform: translate(var(--x, 0), var(--y, 0));
+  cursor: grab;
+  touch-action: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.puck {
+  position: absolute;
+  inset: 0;
+  transform: scale(var(--sx, 1), var(--sy, 1));
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    box-shadow:
+      4px 12px 16px -3px #5a4b8a3d,
+      10px 30px 46px -4px #5a4b8a42;
+  }
+
+  // Light the drop throws on the wall
+  &::after {
+    content: "";
+    position: absolute;
+    top: 80%;
+    left: 58%;
+    z-index: -1;
+    width: 36%;
+    height: 26%;
+    border-radius: 50%;
+    background: radial-gradient(#fffffff2, #fff6fb80 45%, #fff0 70%);
+    filter: blur(5px);
+    rotate: -34deg;
+  }
+}
+
+:global(:root[data-theme="dark"]) .puck::after {
+  opacity: 0.25;
+}
+
+.glass {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.bend {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--page);
+  filter: url("#about-lens");
+}
+
+.world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.shine {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.row {
+  isolation: isolate;
+}
+
+@media (max-width: #{$wide-from - 1px}) {
+  .stage {
+    padding-top: 100px;
+  }
+
+  .loupe {
+    display: none;
+  }
+
+  .row {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    touch-action: pan-x pan-y;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .card {
+    scroll-snap-align: center;
+  }
+}

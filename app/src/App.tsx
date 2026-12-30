@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom"
 import { SpeedInsights } from "@vercel/speed-insights/react"
 import "./styles/global.scss"
 import { HomePage } from "./pages/HomePage"
+import { AboutPage } from "./pages/AboutPage"
 import { PulkovoPage } from "./pages/PulkovoPage"
 import { OkeyAppPage } from "./pages/OkeyAppPage"
 import { OkeySitePage } from "./pages/OkeySitePage"
@@ -17,6 +18,7 @@ import { SynthuxPreviewPage } from "./pages/synthux/SynthuxPreviewPage"
 import { isCaseVisible, isPreviewVisible } from "./constants/synthuxCases"
 import {
   ROOT_PATH,
+  ABOUT_PATH,
   PULKOVO_PATH,
   OKEY_APP_PATH,
   OKEY_SITE_PATH,
@@ -51,6 +53,7 @@ const App = () => {
       <ConsentNotice />
       <Routes>
         <Route path={ROOT_PATH} element={<HomePage />} />
+        <Route path={ABOUT_PATH} element={<AboutPage />} />
         <Route path={PULKOVO_PATH} element={<PulkovoPage />} />
         <Route path={OKEY_APP_PATH} element={<OkeyAppPage />} />
         <Route path={OKEY_SITE_PATH} element={<OkeySitePage />} />
