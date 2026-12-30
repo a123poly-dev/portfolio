@@ -1,6 +1,10 @@
 {
     "rewrites": [
         {
+            "source": "/craft/shaders",
+            "destination": "/craft/shaders.html"
+        },
+        {
             "source": "/(.*)",
             "destination": "/"
         }
