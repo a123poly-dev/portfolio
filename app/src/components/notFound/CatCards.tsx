@@ -33,7 +33,6 @@ export const CatCards = () => {
         >
           <span className={styles.shadow} />
           <span className={styles.face}>
-            <span className={styles.foil} />
             <img
               className={styles.photo}
               src={image}
@@ -42,7 +41,7 @@ export const CatCards = () => {
               height={1280}
               draggable={false}
             />
-            <span className={`${styles.foil} ${styles.sheen}`} />
+            <span className={styles.foil} />
             <span className={styles.glare} />
           </span>
         </button>

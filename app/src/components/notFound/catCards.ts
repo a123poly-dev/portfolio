@@ -12,7 +12,8 @@ const FAN = [
 const HOVER_SCALE = 1.06
 const OPEN_MAX = 322 // px, width of an open photo
 const PHOTO_RATIO = 4 / 3 // height to width, as in CatCards.module.scss
-const FRAME = 0.042 // foil frame, of the height of a resting card
+// Frame around the photo: a share of the resting card height, less 2 px
+const frameOf = (height: number) => height * 0.042 - 2
 const NAV_SPACE = 76 // px
 
 // Speed of each spring; the light follows the pointer a little slower
@@ -111,7 +112,7 @@ export const mountCatCards = (deck: HTMLElement) => {
   // The deck is as tall as a resting card: photo plus frame. The frame keeps its
   // thickness when a card grows.
   const restSize = () => {
-    const frame = deck.clientHeight * FRAME
+    const frame = frameOf(deck.clientHeight)
     const photo = (deck.clientHeight - 2 * frame) / PHOTO_RATIO
     return { frame, photo, card: photo + 2 * frame }
   }

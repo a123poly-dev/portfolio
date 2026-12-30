@@ -1,7 +1,7 @@
 // Same glossy cards as on the About page, without captions.
 // catCards.ts sets the variables:
 //   --large        width of a photo when open; it is scaled down at rest
-//   --frame        thickness of the foil frame, the same at any size
+//   --frame        thickness of the frame, the same at any size
 //   --x, --y, --tilt, --scale   place in the fan
 //   --lift         0 at rest, 1 under the pointer or open
 //   --rx, --ry     lean to the pointer
@@ -89,7 +89,13 @@ $radius: calc(var(--large) * 0.075 + var(--frame) / var(--scale, 0.4));
   inset: calc(var(--frame) / var(--scale, 0.4) * -1);
   overflow: hidden;
   border-radius: $radius;
-  background: #f6f5f8;
+  background: linear-gradient(#f6f5f8, #efeef2);
+  // 1 px on screen at any scale
+  --px: calc(1px / var(--scale, 0.4));
+  box-shadow:
+    0 var(--px) calc(var(--px) * 2) #4b3f7a26,
+    0 calc(var(--px) * 5) calc(var(--px) * 12) calc(var(--px) * -3) #4b3f7a2b,
+    inset 0 0 0 var(--px) #fff;
   transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
 }
 
@@ -101,6 +107,7 @@ $radius: calc(var(--large) * 0.075 + var(--frame) / var(--scale, 0.4));
   height: calc(var(--large) * #{$ratio});
   object-fit: cover;
   border-radius: $photo-radius;
+  box-shadow: 0 0 0 var(--px) #16171812;
   pointer-events: none;
 }
 
@@ -113,26 +120,22 @@ $radius: calc(var(--large) * 0.075 + var(--frame) / var(--scale, 0.4));
   pointer-events: none;
 }
 
-// On the frame it is always there, softly, so touch screens see it too
+// As on the About page: plain at rest, pearly under the pointer or when open
 .foil {
   background:
     radial-gradient(75% 55% at calc(100% - var(--mx, 0.3) * 100%) calc(100% - var(--my, 0.3) * 70%), #b89bffb3, #b89bff00 75%),
     radial-gradient(70% 50% at calc(var(--mx, 0.3) * 70% - 10%) calc(var(--my, 0.3) * 60%), #ffb7d5cc, #ffb7d500 72%),
     linear-gradient(calc(118deg + var(--mx, 0.3) * 34deg), #ffd0e2, #bfe0ff 26%, #c4f0e4 44%, #f1f2b6 60%, #d2bcff 80%, #ffc8e4)
       calc(var(--mx, 0.3) * 100%) calc(var(--my, 0.3) * 100%) / 210% 210%;
-  opacity: calc(0.5 + var(--lift, 0) * 0.5);
-}
-
-.foil.sheen {
   mix-blend-mode: multiply;
-  opacity: calc(var(--lift, 0) * 0.5);
+  opacity: calc(var(--lift, 0) * 0.55);
 }
 
 .glare {
   background:
     radial-gradient(46% 34% at calc(var(--mx, 0.3) * 100%) calc(var(--my, 0.3) * 100%), #ffffffd9, #ffffff40 48%, #fff0 76%),
     linear-gradient(calc(112deg + var(--mx, 0.3) * 20deg), #fff0 calc(var(--mx, 0.3) * 60%), #ffffff66 calc(var(--mx, 0.3) * 60% + 14%), #fff0 calc(var(--mx, 0.3) * 60% + 30%));
-  opacity: calc(0.12 + var(--lift, 0) * 0.36);
+  opacity: calc(var(--lift, 0) * 0.5);
 }
 
 @media (prefers-reduced-motion: reduce) {
