@@ -24,7 +24,8 @@ const OPEN_MAX = 322 // px, width of an open photo
 const PHOTO_RATIO = 4 / 3 // height to width, as in CatCards.module.scss
 // Frame around the photo: a share of the resting card height, less 2 px
 const frameOf = (height: number) => height * 0.042 - 2
-const OPEN_LEAN = 0.15 // an open card leans this much more to the pointer
+// Lean to the pointer at the edges of a card, degrees: up and down, left and right
+const LEAN = { rest: { x: 6, y: 7 }, open: { x: 10, y: 10 } }
 const NAV_SPACE = 76 // px
 
 // Speed of each spring; the light follows the pointer a little slower
@@ -90,15 +91,16 @@ export const mountCatCards = (deck: HTMLElement) => {
   const paint = ({ el, index, phase, s }: TCatCard) => {
     // Grows with the card, so the lean never jumps
     const openness = clamp((s.scale[0] - restScale) / (1 - restScale || 1), 0, 1)
-    const follow = isReduced ? 0 : s.lift[0] * (1 + OPEN_LEAN * openness)
+    const lean = (axis: "x" | "y") =>
+      isReduced ? 0 : s.lift[0] * (LEAN.rest[axis] + (LEAN.open[axis] - LEAN.rest[axis]) * openness)
     el.style.zIndex = String(phase === "open" ? 31 : phase === "back" ? 30 : index + 1)
     el.style.setProperty("--x", `${s.x[0].toFixed(2)}px`)
     el.style.setProperty("--y", `${s.y[0].toFixed(2)}px`)
     el.style.setProperty("--tilt", `${s.tilt[0].toFixed(3)}deg`)
     el.style.setProperty("--scale", s.scale[0].toFixed(4))
     el.style.setProperty("--lift", clamp(s.lift[0], 0, 1).toFixed(3))
-    el.style.setProperty("--rx", `${((0.5 - s.my[0]) * 12 * follow).toFixed(2)}deg`)
-    el.style.setProperty("--ry", `${((s.mx[0] - 0.5) * 14 * follow).toFixed(2)}deg`)
+    el.style.setProperty("--rx", `${((0.5 - s.my[0]) * 2 * lean("x")).toFixed(2)}deg`)
+    el.style.setProperty("--ry", `${((s.mx[0] - 0.5) * 2 * lean("y")).toFixed(2)}deg`)
     el.style.setProperty("--mx", s.mx[0].toFixed(3))
     el.style.setProperty("--my", s.my[0].toFixed(3))
   }
