@@ -8,6 +8,7 @@ import { OkeySitePage } from "./pages/OkeySitePage"
 import { YaCallsPage } from "./pages/YaCallsPage"
 import { TaxiPage } from "./pages/TaxiPage"
 import { PrivacyPage } from "./pages/PrivacyPage"
+import { NotFoundPage } from "./pages/NotFoundPage"
 import { ConsentNotice } from "@design-system/features/ConsentNotice"
 import { useAnalytics } from "./analytics/useAnalytics"
 import { SynthuxEndToEndPage } from "./pages/synthux/SynthuxEndToEndPage"
@@ -69,6 +70,7 @@ const App = () => {
         {isPreviewVisible() && (
           <Route path={SYNTHUX_PREVIEW_PATH} element={<SynthuxPreviewPage />} />
         )}
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
   )

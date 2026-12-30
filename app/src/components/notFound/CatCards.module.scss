@@ -1,0 +1,133 @@
+// Same glossy cards as on the About page, without captions.
+// catCards.ts sets the variables:
+//   --large        side of a card when open; it is scaled down at rest
+//   --x, --y, --tilt, --scale   place in the fan
+//   --lift         0 at rest, 1 under the pointer or open
+//   --rx, --ry     lean to the pointer
+//   --mx, --my     pointer over the card, 0 to 1
+
+.deck {
+  position: relative;
+  z-index: 5; // over the text when a card is open, below the nav
+  // Side of a resting card
+  height: min(44vw, clamp(160px, 24vmin, 260px));
+}
+
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: var(--page);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease-out;
+
+  .deck[data-open] & {
+    opacity: 0.8;
+    pointer-events: auto;
+    cursor: zoom-out;
+  }
+}
+
+.card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--large, 100%);
+  aspect-ratio: 1;
+  margin: calc(var(--large) / -2) 0 0 calc(var(--large) / -2);
+  padding: 0;
+  border: 0;
+  border-radius: 13.5%;
+  background: none;
+  perspective: 1700px;
+  transform: translate3d(var(--x, 0), var(--y, 0), 0) rotate(var(--tilt, 0deg))
+    scale(var(--scale, 0.4));
+  cursor: zoom-in;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+
+  &[aria-expanded="true"] {
+    cursor: zoom-out;
+  }
+
+  &:focus-visible {
+    outline: calc(3px / var(--scale, 0.4)) solid var(--accent);
+    outline-offset: calc(3px / var(--scale, 0.4));
+  }
+
+  span {
+    display: block;
+  }
+}
+
+.shadow {
+  position: absolute;
+  inset: 9% 7% 0;
+  border-radius: 16%;
+  background: #4b3f7a;
+  filter: blur(calc(var(--large) * 0.07));
+  opacity: calc(0.3 + var(--lift, 0) * 0.08);
+  transform: translateY(9%);
+}
+
+:global(:root[data-theme="dark"]) .shadow {
+  background: #000;
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 13.5%;
+  background: #f6f5f8;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+}
+
+.photo {
+  position: absolute;
+  inset: 5%;
+  width: 90%;
+  height: 90%;
+  object-fit: cover;
+  border-radius: 9.8%;
+  pointer-events: none;
+}
+
+/* Pearl foil: a pastel spectrum that slides with the pointer, and a soft glare */
+
+.foil,
+.glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+// On the frame it is always there, softly, so touch screens see it too
+.foil {
+  background:
+    radial-gradient(75% 55% at calc(100% - var(--mx, 0.3) * 100%) calc(100% - var(--my, 0.3) * 70%), #b89bffb3, #b89bff00 75%),
+    radial-gradient(70% 50% at calc(var(--mx, 0.3) * 70% - 10%) calc(var(--my, 0.3) * 60%), #ffb7d5cc, #ffb7d500 72%),
+    linear-gradient(calc(118deg + var(--mx, 0.3) * 34deg), #ffd0e2, #bfe0ff 26%, #c4f0e4 44%, #f1f2b6 60%, #d2bcff 80%, #ffc8e4)
+      calc(var(--mx, 0.3) * 100%) calc(var(--my, 0.3) * 100%) / 210% 210%;
+  opacity: calc(0.5 + var(--lift, 0) * 0.5);
+}
+
+.foil.sheen {
+  mix-blend-mode: multiply;
+  opacity: calc(var(--lift, 0) * 0.5);
+}
+
+.glare {
+  background:
+    radial-gradient(46% 34% at calc(var(--mx, 0.3) * 100%) calc(var(--my, 0.3) * 100%), #ffffffd9, #ffffff40 48%, #fff0 76%),
+    linear-gradient(calc(112deg + var(--mx, 0.3) * 20deg), #fff0 calc(var(--mx, 0.3) * 60%), #ffffff66 calc(var(--mx, 0.3) * 60% + 14%), #fff0 calc(var(--mx, 0.3) * 60% + 30%));
+  opacity: calc(0.12 + var(--lift, 0) * 0.36);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veil {
+    transition: none;
+  }
+}
