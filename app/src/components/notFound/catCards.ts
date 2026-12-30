@@ -10,8 +10,9 @@ const FAN = [
   { x: 0.6, y: 0.08, tilt: 11 },
 ]
 const HOVER_SCALE = 1.06
-const OPEN_MAX = 340 // px wide
-const CARD_RATIO = 1.297 // height to width, as in CatCards.module.scss
+const OPEN_MAX = 322 // px, width of an open photo
+const PHOTO_RATIO = 4 / 3 // height to width, as in CatCards.module.scss
+const FRAME = 0.042 // foil frame, of the height of a resting card
 const NAV_SPACE = 76 // px
 
 // Speed of each spring; the light follows the pointer a little slower
@@ -30,7 +31,7 @@ export const mountCatCards = (deck: HTMLElement) => {
 
   let hovered: TCatCard | null = null
   let opened: TCatCard | null = null
-  // Cards are laid out at their large size and scaled down, so they stay sharp
+  // Photos are laid out at their large size and scaled down, so they stay sharp
   let restScale = 1
 
   // Cards start as one straight pile and fan out
@@ -107,9 +108,17 @@ export const mountCatCards = (deck: HTMLElement) => {
 
   /* Layout */
 
+  // The deck is as tall as a resting card: photo plus frame. The frame keeps its
+  // thickness when a card grows.
+  const restSize = () => {
+    const frame = deck.clientHeight * FRAME
+    const photo = (deck.clientHeight - 2 * frame) / PHOTO_RATIO
+    return { frame, photo, card: photo + 2 * frame }
+  }
+
   const layout = () => {
-    const rest = deck.clientHeight / CARD_RATIO
-    restScale = rest / cards[0].el.offsetWidth
+    const { photo, card } = restSize()
+    restScale = photo / cards[0].el.offsetWidth
     for (const { index, s } of cards) {
       const isOpen = opened?.index === index
       const isActive = isOpen || (!opened && hovered?.index === index)
@@ -121,8 +130,8 @@ export const mountCatCards = (deck: HTMLElement) => {
         s.tilt[2] = 0
         s.scale[2] = 1
       } else {
-        s.x[2] = x * rest
-        s.y[2] = y * rest
+        s.x[2] = x * card
+        s.y[2] = y * card
         s.tilt[2] = tilt
         s.scale[2] = restScale * (isActive ? HOVER_SCALE : 1)
       }
@@ -133,12 +142,14 @@ export const mountCatCards = (deck: HTMLElement) => {
   }
 
   const resize = () => {
+    const { frame, photo } = restSize()
     const large = Math.min(
       OPEN_MAX,
       window.innerWidth * 0.76,
-      (window.innerHeight - NAV_SPACE - 48) / CARD_RATIO,
+      (window.innerHeight - NAV_SPACE - 72) / PHOTO_RATIO,
     )
-    deck.style.setProperty("--large", `${Math.max(large, deck.clientHeight / CARD_RATIO)}px`)
+    deck.style.setProperty("--large", `${Math.max(large, photo)}px`)
+    deck.style.setProperty("--frame", `${frame.toFixed(2)}px`)
     layout()
   }
 

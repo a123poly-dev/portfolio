@@ -1,14 +1,18 @@
 // Same glossy cards as on the About page, without captions.
 // catCards.ts sets the variables:
-//   --large        width of a card when open; it is scaled down at rest
+//   --large        width of a photo when open; it is scaled down at rest
+//   --frame        thickness of the foil frame, the same at any size
 //   --x, --y, --tilt, --scale   place in the fan
 //   --lift         0 at rest, 1 under the pointer or open
 //   --rx, --ry     lean to the pointer
 //   --mx, --my     pointer over the card, 0 to 1
 
-// Height to width: a whole 3:4 photo plus an even frame. Same as in catCards.ts
-$ratio: 1.297;
-$radius: calc(var(--large) * 0.12);
+// Height to width of a whole photo. Same as in catCards.ts
+$ratio: 1.3333;
+// The card is scaled, so the frame is divided by the scale to stay as thick
+$frame: calc(var(--frame) / var(--scale, 0.4));
+$photo-radius: calc(var(--large) * 0.075);
+$radius: calc(var(--large) * 0.075 + var(--frame) / var(--scale, 0.4));
 
 .deck {
   position: relative;
@@ -42,7 +46,7 @@ $radius: calc(var(--large) * 0.12);
   margin: calc(var(--large) * #{$ratio} / -2) 0 0 calc(var(--large) / -2);
   padding: 0;
   border: 0;
-  border-radius: $radius;
+  border-radius: $photo-radius;
   background: none;
   perspective: 1700px;
   transform: translate3d(var(--x, 0), var(--y, 0), 0) rotate(var(--tilt, 0deg))
@@ -58,7 +62,7 @@ $radius: calc(var(--large) * 0.12);
 
   &:focus-visible {
     outline: calc(3px / var(--scale, 0.4)) solid var(--accent);
-    outline-offset: calc(3px / var(--scale, 0.4));
+    outline-offset: calc((var(--frame) + 3px) / var(--scale, 0.4));
   }
 
   span {
@@ -82,7 +86,7 @@ $radius: calc(var(--large) * 0.12);
 
 .face {
   position: absolute;
-  inset: 0;
+  inset: calc(var(--frame) / var(--scale, 0.4) * -1);
   overflow: hidden;
   border-radius: $radius;
   background: #f6f5f8;
@@ -91,12 +95,12 @@ $radius: calc(var(--large) * 0.12);
 
 .photo {
   position: absolute;
-  inset: calc(var(--large) * 0.055);
-  width: 89%;
-  height: auto;
-  aspect-ratio: 3 / 4;
+  top: $frame;
+  left: $frame;
+  width: var(--large);
+  height: calc(var(--large) * #{$ratio});
   object-fit: cover;
-  border-radius: calc(var(--large) * 0.075);
+  border-radius: $photo-radius;
   pointer-events: none;
 }
 
