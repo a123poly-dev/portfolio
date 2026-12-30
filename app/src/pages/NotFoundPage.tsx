@@ -23,11 +23,13 @@ export const NotFoundPage = () => {
       <Navbar />
       <main className={styles.page}>
         <CatCards />
-        <p className={styles.label}>Page not found</p>
+        <p className={styles.label}>Error 404</p>
         <h1 className={styles.text}>
-          Sorry, 404,
-          <span>but you can see my cat</span>
+          Sorry, this page doesn’t exist
         </h1>
+        <p className={styles.hint}>
+          But you can see my cat Alexa. Press a photo to look closer.
+        </p>
         <Link to={ROOT_PATH} className={styles.button}>
           Back to home
         </Link>

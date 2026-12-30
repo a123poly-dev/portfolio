@@ -24,14 +24,16 @@
 }
 
 .text {
-  @include type.body;
+  @include type.h4;
   margin-top: 16px;
   color: var(--ink);
+}
 
-  span {
-    display: block;
-    color: var(--text-secondary);
-  }
+.hint {
+  @include type.body;
+  margin-top: 4px;
+  color: var(--text-secondary);
+  text-wrap: balance;
 }
 
 .button {

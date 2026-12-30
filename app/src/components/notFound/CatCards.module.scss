@@ -1,16 +1,20 @@
 // Same glossy cards as on the About page, without captions.
 // catCards.ts sets the variables:
-//   --large        side of a card when open; it is scaled down at rest
+//   --large        width of a card when open; it is scaled down at rest
 //   --x, --y, --tilt, --scale   place in the fan
 //   --lift         0 at rest, 1 under the pointer or open
 //   --rx, --ry     lean to the pointer
 //   --mx, --my     pointer over the card, 0 to 1
 
+// Height to width: a whole 3:4 photo plus an even frame. Same as in catCards.ts
+$ratio: 1.297;
+$radius: calc(var(--large) * 0.12);
+
 .deck {
   position: relative;
   z-index: 5; // over the text when a card is open, below the nav
-  // Side of a resting card
-  height: min(44vw, clamp(160px, 24vmin, 260px));
+  // Height of a resting card
+  height: min(48vw, clamp(180px, 27vmin, 300px));
 }
 
 .veil {
@@ -34,11 +38,11 @@
   top: 50%;
   left: 50%;
   width: var(--large, 100%);
-  aspect-ratio: 1;
-  margin: calc(var(--large) / -2) 0 0 calc(var(--large) / -2);
+  aspect-ratio: 1 / #{$ratio};
+  margin: calc(var(--large) * #{$ratio} / -2) 0 0 calc(var(--large) / -2);
   padding: 0;
   border: 0;
-  border-radius: 13.5%;
+  border-radius: $radius;
   background: none;
   perspective: 1700px;
   transform: translate3d(var(--x, 0), var(--y, 0), 0) rotate(var(--tilt, 0deg))
@@ -80,18 +84,19 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: 13.5%;
+  border-radius: $radius;
   background: #f6f5f8;
   transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
 }
 
 .photo {
   position: absolute;
-  inset: 5%;
-  width: 90%;
-  height: 90%;
+  inset: calc(var(--large) * 0.055);
+  width: 89%;
+  height: auto;
+  aspect-ratio: 3 / 4;
   object-fit: cover;
-  border-radius: 9.8%;
+  border-radius: calc(var(--large) * 0.075);
   pointer-events: none;
 }
 

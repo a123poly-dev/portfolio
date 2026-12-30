@@ -5,12 +5,13 @@ import { clamp, frameTime, settle, stepSpring, type TSpring } from "../about/spr
 
 // Place in the fan, in card widths from the middle of the deck, and tilt
 const FAN = [
-  { x: -0.42, y: 0.09, tilt: -16 },
-  { x: 0, y: 0, tilt: 3 },
-  { x: 0.42, y: 0.09, tilt: 16 },
+  { x: -0.6, y: 0.08, tilt: -11 },
+  { x: 0, y: 0, tilt: 2 },
+  { x: 0.6, y: 0.08, tilt: 11 },
 ]
 const HOVER_SCALE = 1.06
-const OPEN_MAX = 560 // px
+const OPEN_MAX = 340 // px wide
+const CARD_RATIO = 1.297 // height to width, as in CatCards.module.scss
 const NAV_SPACE = 76 // px
 
 // Speed of each spring; the light follows the pointer a little slower
@@ -107,7 +108,7 @@ export const mountCatCards = (deck: HTMLElement) => {
   /* Layout */
 
   const layout = () => {
-    const rest = deck.clientHeight
+    const rest = deck.clientHeight / CARD_RATIO
     restScale = rest / cards[0].el.offsetWidth
     for (const { index, s } of cards) {
       const isOpen = opened?.index === index
@@ -134,10 +135,10 @@ export const mountCatCards = (deck: HTMLElement) => {
   const resize = () => {
     const large = Math.min(
       OPEN_MAX,
-      window.innerWidth - 32,
-      window.innerHeight - NAV_SPACE - 48,
+      window.innerWidth * 0.76,
+      (window.innerHeight - NAV_SPACE - 48) / CARD_RATIO,
     )
-    deck.style.setProperty("--large", `${Math.max(large, deck.clientHeight)}px`)
+    deck.style.setProperty("--large", `${Math.max(large, deck.clientHeight / CARD_RATIO)}px`)
     layout()
   }
 

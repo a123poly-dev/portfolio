@@ -38,8 +38,8 @@ export const CatCards = () => {
               className={styles.photo}
               src={image}
               alt=""
-              width={1100}
-              height={1100}
+              width={960}
+              height={1280}
               draggable={false}
             />
             <span className={`${styles.foil} ${styles.sheen}`} />
